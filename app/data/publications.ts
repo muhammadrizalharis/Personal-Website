@@ -1,6 +1,11 @@
 // =============================================================================
-// Daftar publikasi ilmiah yang tampil di bagian "Publikasi".
-// Sumber: ORCID 0009-0004-2748-8509. Edit file ini untuk menambah/mengubah.
+// Bagian "Publikasi" otomatis diambil dari ORCID (hanya karya berstatus publik
+// "Everyone") lewat app/lib/orcid.ts, dan diperbarui sendiri tiap beberapa menit.
+// Tidak perlu edit file ini saat ada publikasi baru — cukup tambah di ORCID.
+//
+// File ini hanya berisi:
+//   1. publicationOverrides : (opsional) rapikan judul / venue / peran untuk DOI tertentu
+//   2. publications         : daftar cadangan, dipakai bila ORCID sedang tidak bisa dijangkau
 //
 // - title   : judul publikasi
 // - venue   : nama jurnal / konferensi
@@ -19,6 +24,19 @@ export type Publication = {
   role?: string;
   doi?: string;
   url: string;
+};
+
+export const orcidId = "0009-0004-2748-8509";
+
+// Kunci = DOI huruf kecil. Hanya field yang diisi yang menimpa data dari ORCID.
+export const publicationOverrides: Record<string, Partial<Publication>> = {
+  "10.5281/zenodo.19626421": {
+    title:
+      "International Conference on Innovation in Business and Economics (ICBE 2026) — Conference Proceedings",
+    venue: "ICBE 2026, Tokyo",
+    role: "Pemakalah",
+    url: "https://zenodo.org/doi/10.5281/zenodo.19626421",
+  },
 };
 
 export const publications: Publication[] = [
@@ -54,4 +72,4 @@ export const publications: Publication[] = [
   },
 ];
 
-export const orcidUrl = "https://orcid.org/0009-0004-2748-8509";
+export const orcidUrl = `https://orcid.org/${orcidId}`;

@@ -3,14 +3,16 @@ import AmbientFX from "./components/AmbientFX";
 import Showcase from "./components/Showcase";
 import Guestbook from "./components/Guestbook";
 import SiteInteractions from "./components/SiteInteractions";
-import { projects } from "./data/projects";
-import { publications, orcidUrl } from "./data/publications";
+import { orcidUrl } from "./data/publications";
 import { getCertificates } from "./lib/certificates";
+import { getProjects } from "./lib/github";
+import { getPublications } from "./lib/orcid";
 
-export default function Home() {
+export default async function Home() {
   noStore();
   const year = new Date().getFullYear();
   const certificates = getCertificates();
+  const [projects, publications] = await Promise.all([getProjects(), getPublications()]);
 
   return (
     <>
