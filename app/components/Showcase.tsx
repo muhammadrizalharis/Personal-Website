@@ -39,10 +39,16 @@ function TiltCard({ children }: { children: React.ReactNode }) {
   );
 }
 
+const PROJECTS_PREVIEW = 9;
+
 function ProjectsPanel({ projects }: { projects: Project[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? projects : projects.slice(0, PROJECTS_PREVIEW);
+  const hidden = projects.length - visible.length;
   return (
+    <>
     <div className="showcase__grid">
-      {projects.map((p) => (
+      {visible.map((p) => (
         <TiltCard key={p.title}>
           <article className="pcard">
             <div className="pcard__shine" aria-hidden="true" />
@@ -74,6 +80,14 @@ function ProjectsPanel({ projects }: { projects: Project[] }) {
         </TiltCard>
       ))}
     </div>
+    {projects.length > PROJECTS_PREVIEW && (
+      <p className="showcase__more">
+        <button type="button" className="btn btn--ghost" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "Tampilkan lebih sedikit" : `Tampilkan ${hidden} proyek lainnya`}
+        </button>
+      </p>
+    )}
+    </>
   );
 }
 
