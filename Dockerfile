@@ -34,8 +34,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-RUN groupadd --system --gid 1001 nodejs \
-  && useradd --system --uid 1001 --gid nodejs nextjs
+# UID/GID dibuat sama dengan akun pemilik di host (cek: `id -u`) supaya di
+# dashboard server proses container tampil atas nama Anda, bukan akun orang lain
+# yang kebetulan memakai UID yang sama (mis. 1001).
+ARG APP_UID=1015
+ARG APP_GID=1015
+RUN groupadd --system --gid ${APP_GID} nodejs \
+  && useradd --system --uid ${APP_UID} --gid nodejs nextjs
 
 # Prisma CLI (for `db push` at startup) + generated client + engines.
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
