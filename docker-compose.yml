@@ -28,6 +28,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        APP_UID: ${APP_UID:-1015}
+        APP_GID: ${APP_GID:-1015}
     container_name: webpribadi-web
     restart: unless-stopped
     environment:
