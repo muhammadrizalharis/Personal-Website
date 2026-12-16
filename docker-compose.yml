@@ -58,7 +58,7 @@ services:
     command:
       - "http"
       - "web:3000"
-      - "--domain=${NGROK_DOMAIN:tunnel.example.com}"
+      - "--domain=${NGROK_DOMAIN:?set NGROK_DOMAIN}"
       - "--log=stdout"
       - "--log-format=logfmt"
     environment:
