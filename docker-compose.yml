@@ -1,6 +1,9 @@
 # Website Pribadi — stack lengkap dalam Docker (frontend + backend + database).
-# Jalankan:  docker compose up --build -d
+# Jalankan:  docker compose up --build -d   (POSTGRES_PASSWORD wajib di ./.env)
 # Hentikan:  docker compose down   (tambah -v untuk menghapus data DB)
+#
+# Port hanya di-bind ke 127.0.0.1 (tidak terbuka ke LAN). Untuk akses publik,
+# pakai reverse proxy / Cloudflare Tunnel di host yang sama ke http://127.0.0.1:3000.
 
 services:
   db:
@@ -9,15 +12,16 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD belum di-set di .env}
       POSTGRES_DB: ${POSTGRES_DB:-webpribadi}
     volumes:
       - db_data:/var/lib/postgresql/data
     # Database TIDAK diekspos ke host secara default (service "web" mengaksesnya
     # internal lewat host "db"). Untuk akses dari host (mis. Prisma Studio),
     # set DB_PORT ke port bebas, contoh:  DB_PORT=55433 docker compose up -d
+    # (tetap hanya di 127.0.0.1; default 0 = port acak).
     ports:
-      - "${DB_PORT:-127.0.0.1:0}:5432"
+      - "127.0.0.1:${DB_PORT:-0}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-webpribadi}"]
       interval: 5s
@@ -36,7 +40,7 @@ services:
     environment:
       NODE_ENV: production
       # Di dalam jaringan compose, host database adalah "db".
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-webpribadi}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD belum di-set di .env}@db:5432/${POSTGRES_DB:-webpribadi}?schema=public
     depends_on:
       db:
         condition: service_healthy
@@ -45,26 +49,7 @@ services:
       # di web tanpa rebuild image (read-only di dalam container).
       - ./public/certificates:/app/public/certificates:ro
     ports:
-      - "${WEB_PORT:-3000}:3000"
-
-  # Tunnel ngrok PERSISTEN agar situs selalu online di domain statis.
-  # restart: unless-stopped => otomatis hidup lagi setelah reboot / crash /
-  # terminal ditutup, jadi tidak perlu menjalankan ngrok manual lagi.
-  # Token dibaca dari variabel NGROK_AUTHTOKEN di ./.env (gitignored).
-  tunnel:
-    image: ngrok/ngrok:latest
-    container_name: webpribadi-tunnel
-    restart: unless-stopped
-    command:
-      - "http"
-      - "web:3000"
-      - "--domain=${NGROK_DOMAIN:?set NGROK_DOMAIN}"
-      - "--log=stdout"
-      - "--log-format=logfmt"
-    environment:
-      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?NGROK_AUTHTOKEN belum di-set di .env}
-    depends_on:
-      - web
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
 
 volumes:
   db_data:

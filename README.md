@@ -29,10 +29,12 @@ Semua dikemas sebagai 2 container via `docker-compose.yml`:
 
 | Service | Image              | Fungsi                         | Port host            |
 | ------- | ------------------ | ------------------------------ | -------------------- |
-| `web`   | build dari Dockerfile | Next.js (frontend + backend) | `3000` (konfigurabel) |
-| `db`    | `postgres:16-alpine`  | Database                     | acak/opsional        |
+| `web`   | build dari Dockerfile | Next.js (frontend + backend) | `127.0.0.1:3000` (konfigurabel) |
+| `db`    | `postgres:16-alpine`  | Database                     | acak/opsional, `127.0.0.1` |
 
 > Database tidak diekspos ke host secara default (diakses internal lewat host `db`).
+> Semua port hanya di-bind ke `127.0.0.1` (tidak terbuka ke LAN); untuk publik pakai
+> reverse proxy / Cloudflare Tunnel (lihat bagian Cloudflare di bawah).
 
 ---
 
@@ -40,7 +42,7 @@ Semua dikemas sebagai 2 container via `docker-compose.yml`:
 
 ```bash
 # 1. siapkan environment
-cp .env.example .env     # boleh dibiarkan default untuk lokal
+cp .env.example .env     # lalu WAJIB isi POSTGRES_PASSWORD (mis. openssl rand -hex 24)
 
 # 2. build + jalankan semua (web + database)
 docker compose up --build -d
@@ -70,7 +72,7 @@ Mengakses database dari host (mis. Prisma Studio):
 
 ```bash
 DB_PORT=55433 docker compose up -d
-# lalu DATABASE_URL=postgresql://postgres:postgres@localhost:55433/webpribadi npx prisma studio
+# lalu DATABASE_URL="postgresql://postgres:<POSTGRES_PASSWORD>@localhost:55433/webpribadi" npx prisma studio
 ```
 
 ---
@@ -140,25 +142,12 @@ git commit -m "docs: tambah sertifikat"
 | ------------------- | ------------------------------------------- |
 | `DATABASE_URL`      | Connection string PostgreSQL (wajib).       |
 | `POSTGRES_USER`     | User container Postgres (compose).          |
-| `POSTGRES_PASSWORD` | Password container Postgres (compose).      |
+| `POSTGRES_PASSWORD` | Password container Postgres (compose) — **wajib**, tanpa default. |
 | `POSTGRES_DB`       | Nama database (compose).                    |
-| `WEB_PORT`          | Port host untuk web (default `3000`).       |
-| `DB_PORT`           | Port host untuk DB (opsional).              |
+| `WEB_PORT`          | Port host (`127.0.0.1`) untuk web (default `3000`). |
+| `DB_PORT`           | Port host (`127.0.0.1`) untuk DB (opsional). |
 
 Lihat [`.env.example`](./.env.example). **Jangan commit `.env` berisi kredensial asli.**
-
----
-
-## 🌐 Hosting sementara dengan ngrok
-
-Selama belum punya domain, ekspos stack Docker lokal ke internet via ngrok:
-
-```bash
-docker compose up -d                 # pastikan web jalan di :3000
-ngrok http 3000                      # dapatkan URL publik https://tunnel.example.com
-```
-
-Bagikan URL ngrok tersebut. Hentikan dengan menutup proses ngrok.
 
 ---
 
@@ -183,11 +172,11 @@ Repo ini siap‑Vercel (`vercel.json`, `output: "standalone"` diabaikan Vercel).
 
 - **DNS/CDN:** arahkan domain Anda ke Vercel (CNAME) atau ke server self‑host, lalu
   aktifkan proxy Cloudflare (oranye) untuk CDN + SSL.
-- **Self‑host tanpa buka port:** gunakan **Cloudflare Tunnel** untuk mengekspos
-  container `web` (`localhost:3000`) ke domain Anda:
+- **Self‑host tanpa buka port:** gunakan **Cloudflare Tunnel** (`cloudflared` di host
+  yang sama) untuk mengekspos container `web` (`127.0.0.1:3000`) ke domain Anda:
 
   ```bash
-  cloudflared tunnel --url http://localhost:3000
+  cloudflared tunnel --url http://127.0.0.1:3000
   ```
 
 ---
@@ -201,7 +190,7 @@ jalankan stack dalam mode pengembangan (Fast Refresh):
 npm run docker:dev            # = docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-- Web tetap di `http://localhost:3000` (dan lewat ngrok seperti biasa).
+- Web tetap di `http://localhost:3000` (hanya dari host ini).
 - Edit file apa pun di `app/`, `lib/`, dll → halaman otomatis ter-reload.
 - File-watching memakai **polling** (`WATCHPACK_POLLING`) agar andal di dalam
   container. Hentikan dengan `Ctrl+C` atau `npm run docker:dev:down`.
@@ -239,7 +228,7 @@ npm run sync                  # pantau & auto-commit + auto-push
 INTERVAL=5 BRANCH=main npm run sync
 ```
 
-> Watcher menghormati `.gitignore`, jadi file rahasia (mis. `ngrok.yml`) tidak
+> Watcher menghormati `.gitignore`, jadi file rahasia (mis. `.env`) tidak
 > ikut ter-commit. Tekan `Ctrl+C` untuk berhenti.
 
 ---
