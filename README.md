@@ -198,6 +198,51 @@ curl -sI https://<domain-anda>/ | grep -iE 'content-security|x-frame|strict-tran
 
 ---
 
+## 🛡️ Log keamanan
+
+Setiap kejadian penting dicetak sebagai **satu baris JSON** ke stdout (format "log keamanan"
+v1 yang sama dengan aplikasi lain milik pemilik). Di Vercel baris ini masuk ke **Runtime Logs**;
+tidak ada file, cookie, atau database tambahan. Kode: `lib/log-keamanan.ts`, `middleware.ts`,
+`instrumentation.ts`, dan `app/[...jalur]/route.ts`.
+
+| Kejadian | Kapan |
+|---|---|
+| `API_CALL` | Permintaan ke `/api/*` (termasuk 405 untuk metode yang tidak didukung) |
+| `BAD_REQUEST` | 400 dari validasi buku tamu (`reason`: `invalid_json`, `missing_fields`, `too_long`) |
+| `NOT_FOUND` | 404 (halaman/file yang tidak ada) |
+| `SCANNER` | 404 pada jalur khas pemindai: `/.env`, `/.git`, `/wp-*`, `*.php`, path traversal, dll. (`risk: HIGH`) |
+| `RATE_LIMITED` | Respons 429 (saat ini belum ada pembatas laju) |
+| `SERVER_ERROR` | 5xx, termasuk galat tak tertangani saat render (`instrumentation.ts`) |
+
+- Halaman yang berhasil (2xx) **tidak** dicatat. Health check, thumbnail, dan gambar hanya
+  dicatat bila gagal (status ≥ 400).
+- Kolom: `ts` (WITA, `+08:00`), `app` (`webpribadi`), `event`, `ip`, `method`, `path` (tanpa
+  query), `status`, `dur_ms`, `rid` (sama dengan header respons `X-Request-ID`), `ua`, `ref`
+  (tanpa query), `fp` (16 heks pertama SHA-256 dari header peramban), `risk`, `reason`,
+  `detail`, `country`/`city` (dari edge Vercel).
+- IP klien: di Vercel diambil dari `x-real-ip` / `x-forwarded-for` yang selalu ditimpa edge
+  Vercel (tidak bisa dipalsukan klien). Di luar Vercel (`next start`, Docker) aplikasi tidak
+  bisa memeriksa peer TCP, jadi `ip` dicatat `unknown`. Port klien tidak tersedia di Vercel.
+- `X-Request-ID` dari klien selalu diganti id baru oleh middleware.
+- Tidak pernah dicatat: query string, body/isi pesan, cookie, header `Authorization`, token.
+- Respons yang dilayani dari cache CDN Vercel (mis. PDF sertifikat, `max-age=60`) tidak
+  sampai ke aplikasi sehingga tidak tercatat.
+
+Melihat log: dashboard Vercel → proyek → **Logs** (cari `webpribadi`, `SCANNER`, atau nilai
+`rid`), atau lewat CLI:
+
+```bash
+vercel logs --project <proyek> --scope <tim> --environment production --since 1h --json
+```
+
+> Retensi Runtime Logs Vercel: **Hobby 1 jam**, Pro 1 hari, Pro + Observability Plus 30 hari.
+> Untuk menyimpan 90 hari perlu Log Drain (paket Pro) atau penarikan berkala `vercel logs --json`
+> ke berkas.
+
+Tes: `npm test` (Node ≥ 22.18).
+
+---
+
 ## ☁️ Cloudflare (saat sudah punya domain)
 
 - **DNS/CDN:** arahkan domain Anda ke Vercel (CNAME) atau ke server self‑host, lalu
@@ -293,10 +338,15 @@ web-pribadi/
 │  │  ├─ Certificates.tsx     # baca folder public/certificates (server)
 │  │  ├─ Guestbook.tsx        # form + daftar pesan (client)
 │  │  └─ SiteInteractions.tsx # tema, scroll spy, animasi
+│  ├─ [...jalur]/route.ts     # 404 untuk semua path lain (+ log NOT_FOUND/SCANNER)
 │  ├─ globals.css
 │  ├─ layout.tsx
 │  └─ page.tsx                # halaman utama
 ├─ lib/prisma.ts              # singleton Prisma Client
+├─ lib/log-keamanan.ts        # log keamanan (JSON per baris ke stdout)
+├─ middleware.ts              # id permintaan (X-Request-ID)
+├─ instrumentation.ts         # galat tak tertangani → SERVER_ERROR
+├─ tests/                     # tes `npm test` (node:test)
 ├─ prisma/schema.prisma       # model Message (database)
 ├─ public/certificates/       # taruh file sertifikat di sini
 ├─ Dockerfile                 # build Next.js standalone (produksi)
@@ -322,6 +372,7 @@ web-pribadi/
 | `npm run dev`      | Mode pengembangan                     |
 | `npm run build`    | `prisma generate` + build produksi    |
 | `npm run start`    | Jalankan hasil build                  |
+| `npm test`         | Tes log keamanan (Node ≥ 22.18)       |
 | `npm run db:push`  | Sinkronkan skema ke database          |
 | `npm run db:studio`| Buka Prisma Studio                    |
 | `npm run docker:up`| `docker compose up --build -d`        |
