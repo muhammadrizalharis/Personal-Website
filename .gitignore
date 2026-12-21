@@ -38,3 +38,18 @@ yarn-error.log*
 
 # ngrok (berisi authtoken - jangan commit)
 ngrok.yml
+
+# env lain (hanya .env.example yang boleh di-commit)
+.env.*
+!.env.example
+
+# log, cadangan, data lokal, editor
+*.log
+*.bak
+*.orig
+*~
+*.sqlite
+*.db
+.vscode/
+.idea/
+Thumbs.db
