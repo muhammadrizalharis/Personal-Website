@@ -1,0 +1,44 @@
+# Pembaruan dependensi otomatis oleh Dependabot.
+# - Dicek mingguan, maksimal 5 PR terbuka per ekosistem.
+# - cooldown 7 hari: rilis baru baru diusulkan setelah berumur 7 hari, memberi
+#   waktu bila ada paket yang dibajak lalu ditarik. Security updates Dependabot
+#   tidak terkena cooldown.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    # Paket yang versinya harus naik bersama digabung dalam satu PR.
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      next:
+        patterns: ["next", "eslint-config-next"]
+      prisma:
+        patterns: ["prisma", "@prisma/client"]
+
+  # Image dasar di Dockerfile dan Dockerfile.dev.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+
+  # Image di docker-compose.yml.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    ignore:
+      # Naik versi mayor Postgres butuh dump/restore data; lakukan manual.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

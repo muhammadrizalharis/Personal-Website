@@ -168,6 +168,36 @@ Repo ini siap‑Vercel (`vercel.json`, `output: "standalone"` diabaikan Vercel).
 
 ---
 
+## 🔒 Header keamanan
+
+`headers()` di `next.config.mjs` mengirim header berikut di Vercel, `next start`, maupun
+container Docker:
+
+| Header | Nilai / tujuan |
+|---|---|
+| `Content-Security-Policy` | Skrip, CSS, font, gambar, dan `fetch` hanya dari origin sendiri; `object-src 'none'`; `frame-ancestors 'none'` (anti-clickjacking) |
+| `X-Frame-Options` | `DENY` (cadangan untuk browser lama) |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` (sama dengan bawaan Vercel) |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | kamera, mikrofon, lokasi, payment, dan USB dimatikan |
+
+- Pengecualian: `/api/certificates/*` memakai `frame-ancestors 'self'` +
+  `X-Frame-Options: SAMEORIGIN` karena PDF sertifikat dibuka di `<iframe>` lightbox situs ini.
+- Menambah skrip/analytics, font, gambar, atau embed dari domain lain? Tambahkan domainnya ke
+  `contentSecurityPolicy` di `next.config.mjs`; kalau tidak, browser memblokirnya (lihat Console).
+  Toolbar/komentar Vercel di deployment Preview juga ikut terblokir.
+- Bila kelak memakai domain apex kustom yang masih punya subdomain tanpa HTTPS, hapus
+  `includeSubDomains; preload` dari HSTS.
+
+Cek setelah deploy:
+
+```bash
+curl -sI https://<domain-anda>/ | grep -iE 'content-security|x-frame|strict-transport|x-content-type|referrer-policy|permissions-policy'
+```
+
+---
+
 ## ☁️ Cloudflare (saat sudah punya domain)
 
 - **DNS/CDN:** arahkan domain Anda ke Vercel (CNAME) atau ke server self‑host, lalu
@@ -277,6 +307,8 @@ web-pribadi/
 ├─ scripts/
 │  ├─ auto-sync.sh            # auto commit + push saat ada perubahan
 │  └─ gen-cert-thumbs.sh      # buat thumbnail sertifikat
+├─ next.config.mjs            # konfigurasi Next.js + header keamanan
+├─ .github/dependabot.yml     # pembaruan dependensi mingguan (npm, Docker)
 ├─ vercel.json
 └─ .env.example
 ```
