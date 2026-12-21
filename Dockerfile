@@ -34,9 +34,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# UID/GID dibuat sama dengan akun pemilik di host (cek: `id -u`) supaya di
-# dashboard server proses container tampil atas nama Anda, bukan akun orang lain
-# yang kebetulan memakai UID yang sama (mis. 1001).
+# UID/GID user di dalam container; bisa diatur lewat build arg APP_UID/APP_GID.
 ARG APP_UID=1015
 ARG APP_GID=1015
 RUN groupadd --system --gid ${APP_GID} nodejs \
