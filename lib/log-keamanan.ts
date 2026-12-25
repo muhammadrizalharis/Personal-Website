@@ -8,7 +8,7 @@
 // tamu, cookie, header Authorization, token, atau kata sandi.
 //
 // Modul ini sengaja tanpa import lokal dan hanya memakai Web Crypto, jadi bisa
-// dipakai di middleware (edge), route handler (Node.js), instrumentation, dan tes
+// dipakai di proxy.ts, route handler (Node.js), instrumentation, dan tes
 // `node --test`.
 
 export const APP = "webpribadi";
@@ -98,7 +98,7 @@ export function ridSah(v: string | null | undefined): v is string {
   return typeof v === "string" && /^[0-9a-f]{16}$/.test(v);
 }
 
-// Path yang TIDAK dilewati middleware (cermin `config.matcher` di middleware.ts).
+// Path yang TIDAK dilewati middleware (cermin `config.matcher` di proxy.ts).
 // Di path ini x-request-id pasti berasal dari klien, jadi tidak dipercaya.
 const TANPA_MIDDLEWARE = /^\/_next\/(?:static\/|image)/;
 
