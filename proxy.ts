@@ -5,8 +5,8 @@ import { HEADER_MULAI, HEADER_RID, ridBaru } from "./lib/log-keamanan";
 // - selalu MENIMPA header x-request-id dari klien (di Vercel tidak ada proxy
 //   tepercaya yang mengisinya), lalu meneruskannya ke route handler;
 // - mengembalikannya sebagai header respons `X-Request-ID`.
-// Middleware ini tidak mencatat, memblokir, atau mengubah isi respons apa pun.
-export function middleware(req: NextRequest) {
+// Proxy ini tidak mencatat, memblokir, atau mengubah isi respons apa pun.
+export function proxy(req: NextRequest) {
   try {
     const rid = ridBaru();
     const headers = new Headers(req.headers);
